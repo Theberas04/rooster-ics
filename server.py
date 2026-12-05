@@ -150,6 +150,74 @@ HTML_TEMPLATE = """\
                  border-bottom: 1px solid var(--border); font-weight: 600; }}
   .shifts td {{ padding: .4rem .6rem; border-bottom: 1px solid var(--border); }}
   .shifts tr:last-child td {{ border-bottom: none; }}
+
+  /* ── Kalender ── */
+  .cal-nav {{
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem;
+  }}
+  .cal-nav button {{
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    padding: .3rem .8rem; cursor: pointer; font-size: 1rem; color: var(--text);
+  }}
+  .cal-nav button:hover {{ background: var(--bg); }}
+  .cal-nav span {{ font-weight: 700; font-size: 1.1rem; }}
+
+  .cal-grid-week {{
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px;
+    margin-bottom: .3rem;
+  }}
+  .cal-day-name {{
+    text-align: center; font-size: .75rem; font-weight: 600;
+    color: var(--sub); padding: .2rem 0;
+  }}
+  .cal-grid-days {{
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px;
+  }}
+  .cal-cell {{
+    min-height: 64px; border-radius: 10px; padding: .35rem .4rem;
+    background: var(--bg); position: relative; cursor: default;
+  }}
+  .cal-cell.other-month {{ opacity: .35; }}
+  .cal-cell.today {{ box-shadow: inset 0 0 0 2px var(--accent); }}
+  .cal-cell.has-shift {{ background: #dbeafe; cursor: pointer; }}
+  .cal-cell.has-night  {{ background: #ede9fe; }}
+  .cal-cell:hover.has-shift,
+  .cal-cell:hover.has-night {{ box-shadow: 0 2px 8px rgba(0,0,0,.12); }}
+  .cal-num {{
+    font-size: .82rem; font-weight: 600; color: var(--sub);
+  }}
+  .cal-cell.today .cal-num {{ color: var(--accent); }}
+  .cal-cell.has-shift .cal-num,
+  .cal-cell.has-night .cal-num {{ color: var(--text); }}
+  .cal-shift-pill {{
+    display: block; font-size: .7rem; font-weight: 600;
+    margin-top: .25rem; padding: .15rem .35rem;
+    border-radius: 5px; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+  }}
+  .pill-dag   {{ background: #0071e3; color: #fff; }}
+  .pill-nacht {{ background: #5856d6; color: #fff; }}
+
+  /* Popup */
+  .cal-popup {{
+    display: none; position: fixed; inset: 0; z-index: 100;
+    align-items: center; justify-content: center;
+    background: rgba(0,0,0,.35);
+  }}
+  .cal-popup.open {{ display: flex; }}
+  .cal-popup-box {{
+    background: var(--card); border-radius: 16px; padding: 1.5rem;
+    max-width: 340px; width: 90%; box-shadow: 0 8px 32px rgba(0,0,0,.18);
+  }}
+  .cal-popup-box h3 {{ font-size: 1.1rem; margin-bottom: .8rem; }}
+  .cal-popup-row {{ font-size: .9rem; margin-bottom: .4rem; color: var(--sub); }}
+  .cal-popup-row strong {{ color: var(--text); }}
+  .cal-popup-close {{
+    margin-top: 1rem; width: 100%; padding: .5rem; border: none;
+    border-radius: 8px; background: var(--accent); color: #fff;
+    font-size: 1rem; cursor: pointer; font-weight: 600;
+  }}
 </style>
 </head>
 <body>
@@ -210,10 +278,17 @@ HTML_TEMPLATE = """\
     <p class="notice">Plak deze URL in je agenda-app onder "Nieuw abonnement" / "Subscribe to calendar".</p>
   </div>
 
+  <!-- Kalender -->
+  {calendar_html}
+
   <!-- Shifts -->
   {shifts_html}
 
 </div>
+<!-- Shift-data voor de kalender -->
+<script>
+const SHIFTS = {cal_json};
+</script>
 <script>
 const drop   = document.getElementById('dropZone');
 const input  = document.getElementById('pdfInput');
@@ -244,6 +319,128 @@ function copyUrl() {{
   const u = document.getElementById('webcalUrl').value;
   navigator.clipboard.writeText(u).then(() => alert('URL gekopieerd!'));
 }}
+
+// ── Kalender renderer ─────────────────────────────────────────────────────
+(function() {{
+  if (!SHIFTS || !SHIFTS.length) return;
+
+  const NL_MONTHS = ['januari','februari','maart','april','mei','juni',
+                     'juli','augustus','september','oktober','november','december'];
+  const NL_DAYS   = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
+
+  // Bouw een map: 'YYYY-MM-DD' → shift-object
+  const shiftMap = {{}};
+  SHIFTS.forEach(s => {{ shiftMap[s.iso_date] = s; }});
+
+  // Bepaal startmaand vanuit de eerste shift (of vandaag)
+  const firstDate  = new Date(SHIFTS[0].iso_date + 'T12:00:00');
+  let viewYear  = firstDate.getFullYear();
+  let viewMonth = firstDate.getMonth(); // 0-based
+
+  function padZ(n) {{ return String(n).padStart(2,'0'); }}
+  function dateKey(y,m,d) {{ return y+'-'+padZ(m+1)+'-'+padZ(d); }}
+
+  function renderCalendar() {{
+    const grid = document.getElementById('cal-days');
+    const title = document.getElementById('cal-title');
+    if (!grid) return;
+
+    title.textContent = NL_MONTHS[viewMonth] + ' ' + viewYear;
+    grid.innerHTML = '';
+
+    // Eerste dag van de maand (0=zo, maar we willen ma=0)
+    const first = new Date(viewYear, viewMonth, 1);
+    let startDow = first.getDay(); // 0=zo
+    startDow = (startDow === 0) ? 6 : startDow - 1; // omzetten naar ma=0
+
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const daysInPrev  = new Date(viewYear, viewMonth, 0).getDate();
+    const today = new Date();
+    const todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+
+    // Vorige maand (grijze cellen)
+    for (let i = 0; i < startDow; i++) {{
+      const d = daysInPrev - startDow + 1 + i;
+      const prevM = viewMonth - 1 < 0 ? 11 : viewMonth - 1;
+      const prevY = viewMonth - 1 < 0 ? viewYear - 1 : viewYear;
+      const cell = makeCell(prevY, prevM, d, true, todayKey);
+      grid.appendChild(cell);
+    }}
+
+    // Huidige maand
+    for (let d = 1; d <= daysInMonth; d++) {{
+      const cell = makeCell(viewYear, viewMonth, d, false, todayKey);
+      grid.appendChild(cell);
+    }}
+
+    // Volgende maand aanvullen tot 6 rijen × 7 = 42
+    const total = startDow + daysInMonth;
+    const remaining = (total % 7 === 0) ? 0 : 7 - (total % 7);
+    const nextM = viewMonth + 1 > 11 ? 0 : viewMonth + 1;
+    const nextY = viewMonth + 1 > 11 ? viewYear + 1 : viewYear;
+    for (let d = 1; d <= remaining; d++) {{
+      const cell = makeCell(nextY, nextM, d, true, todayKey);
+      grid.appendChild(cell);
+    }}
+  }}
+
+  function makeCell(year, month, day, otherMonth, todayKey) {{
+    const key   = dateKey(year, month, day);
+    const shift = shiftMap[key];
+    const cell  = document.createElement('div');
+    cell.className = 'cal-cell';
+    if (otherMonth) cell.classList.add('other-month');
+    if (key === todayKey) cell.classList.add('today');
+
+    const num = document.createElement('span');
+    num.className = 'cal-num';
+    num.textContent = day;
+    cell.appendChild(num);
+
+    if (shift) {{
+      cell.classList.add(shift.overnight ? 'has-night' : 'has-shift');
+      const pill = document.createElement('span');
+      pill.className = 'cal-shift-pill ' + (shift.overnight ? 'pill-nacht' : 'pill-dag');
+      pill.textContent = shift.start_t + '–' + shift.end_t;
+      cell.appendChild(pill);
+      const lbl = document.createElement('span');
+      lbl.style.cssText = 'display:block;font-size:.68rem;margin-top:.2rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)';
+      lbl.textContent = shift.summary || '';
+      cell.appendChild(lbl);
+      cell.addEventListener('click', () => openPopup(shift));
+    }}
+    return cell;
+  }}
+
+  function openPopup(shift) {{
+    const box = document.getElementById('cal-popup');
+    document.getElementById('popup-day').textContent   = shift.day + ' ' + shift.date;
+    document.getElementById('popup-time').textContent  = shift.start_t + ' – ' + shift.end_t + (shift.overnight ? ' (nacht)' : '');
+    document.getElementById('popup-dienst').textContent = shift.summary || '–';
+    box.classList.add('open');
+  }}
+
+  document.getElementById('cal-prev').addEventListener('click', () => {{
+    viewMonth--;
+    if (viewMonth < 0) {{ viewMonth = 11; viewYear--; }}
+    renderCalendar();
+  }});
+  document.getElementById('cal-next').addEventListener('click', () => {{
+    viewMonth++;
+    if (viewMonth > 11) {{ viewMonth = 0; viewYear++; }}
+    renderCalendar();
+  }});
+  document.getElementById('cal-popup').addEventListener('click', e => {{
+    if (e.target === document.getElementById('cal-popup')) {{
+      document.getElementById('cal-popup').classList.remove('open');
+    }}
+  }});
+  document.getElementById('popup-close').addEventListener('click', () => {{
+    document.getElementById('cal-popup').classList.remove('open');
+  }});
+
+  renderCalendar();
+}})();
 </script>
 </body>
 </html>
@@ -289,15 +486,53 @@ def _build_html(host: str, port: int) -> str:
     cal_disabled_class = ""  # kaart altijd zichtbaar
     disabled           = "" if not has_ics else ""
 
-    # Shifts-tabel
-    shifts_html = ""
+    # Kalender- en shifts-data
+    calendar_html = ""
+    shifts_html   = ""
+    cal_json      = "[]"
     if has_ics and st.get("shifts"):
         try:
-            # Lees de gecachte status voor shift-details
             if STATUS_PATH.exists():
-                raw = json.loads(STATUS_PATH.read_text())
+                raw    = json.loads(STATUS_PATH.read_text())
                 shifts = raw.get("shift_details", [])
                 if shifts:
+                    cal_json = json.dumps(shifts, ensure_ascii=False)
+
+                    # ── Kalender HTML ──────────────────────────────────────
+                    calendar_html = """
+  <div class="card">
+    <h2>3. Kalender</h2>
+    <div class="cal-nav">
+      <button id="cal-prev">&#8249;</button>
+      <span id="cal-title"></span>
+      <button id="cal-next">&#8250;</button>
+    </div>
+    <div class="cal-grid-week">
+      <div class="cal-day-name">Ma</div>
+      <div class="cal-day-name">Di</div>
+      <div class="cal-day-name">Wo</div>
+      <div class="cal-day-name">Do</div>
+      <div class="cal-day-name">Vr</div>
+      <div class="cal-day-name">Za</div>
+      <div class="cal-day-name">Zo</div>
+    </div>
+    <div class="cal-grid-days" id="cal-days"></div>
+    <p class="notice" style="margin-top:.6rem">
+      🔵 Dagdienst &nbsp;&nbsp; 🟣 Nachtdienst &nbsp;&nbsp;
+      Klik op een dag voor details.
+    </p>
+  </div>
+  <!-- Popup -->
+  <div class="cal-popup" id="cal-popup">
+    <div class="cal-popup-box">
+      <h3 id="popup-day"></h3>
+      <div class="cal-popup-row">🕐 Tijd: <strong id="popup-time"></strong></div>
+      <div class="cal-popup-row">📋 Dienst: <strong id="popup-dienst"></strong></div>
+      <button class="cal-popup-close" id="popup-close">Sluiten</button>
+    </div>
+  </div>"""
+
+                    # ── Shifts-tabel ───────────────────────────────────────
                     rows = ""
                     for s in shifts:
                         night = '<span class="overnight-badge">🌙 nacht</span>' if s.get("overnight") else ""
@@ -308,13 +543,13 @@ def _build_html(host: str, port: int) -> str:
                             f"<td>{s.get('summary','')}</td></tr>"
                         )
                     shifts_html = f"""
-                    <div class="card">
-                      <h2>Shifts in dit rooster</h2>
-                      <table class="shifts">
-                        <thead><tr><th>Dag</th><th>Datum</th><th>Tijd</th><th>Dienst</th></tr></thead>
-                        <tbody>{rows}</tbody>
-                      </table>
-                    </div>"""
+  <div class="card">
+    <h2>Shifts in dit rooster</h2>
+    <table class="shifts">
+      <thead><tr><th>Dag</th><th>Datum</th><th>Tijd</th><th>Dienst</th></tr></thead>
+      <tbody>{rows}</tbody>
+    </table>
+  </div>"""
         except Exception:
             pass
 
@@ -329,7 +564,9 @@ def _build_html(host: str, port: int) -> str:
         webcal_url_plain   = webcal_url,
         btn_disabled       = btn_disabled,
         cal_disabled_class = cal_disabled_class,
+        calendar_html      = calendar_html,
         shifts_html        = shifts_html,
+        cal_json           = cal_json,
     )
 
 
@@ -469,6 +706,7 @@ class RoosterHandler(BaseHTTPRequestHandler):
                 shift_details.append({
                     "day":      s["day"],
                     "date":     s["date"].strftime("%d-%m-%Y"),
+                    "iso_date": s["date"].strftime("%Y-%m-%d"),
                     "start_t":  s["start"].strftime("%H:%M"),
                     "end_t":    s["end"].strftime("%H:%M"),
                     "overnight": s["overnight"],
