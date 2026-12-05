@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -30,9 +32,10 @@ android {
         create("release") {
             val ksBase64 = System.getenv("ANDROID_KEYSTORE_BASE64") ?: ""
             if (ksBase64.isNotEmpty()) {
-                val ksFile = File(rootProject.buildDir, "keystore.p12")
+                val ksFile = layout.buildDirectory.file("keystore.p12").get().asFile
+                ksFile.parentFile.mkdirs()
                 if (!ksFile.exists()) {
-                    ksFile.writeBytes(java.util.Base64.getDecoder().decode(ksBase64))
+                    ksFile.writeBytes(Base64.getDecoder().decode(ksBase64))
                 }
                 storeFile = ksFile
                 storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ""
