@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Rooster ICS</title>
+<style>
+  :root {
+    --accent: #0071e3;
+    --bg: #f5f5f7;
+    --card: #fff;
+    --text: #1d1d1f;
+    --sub: #6e6e73;
+    --border: #d2d2d7;
+    --red: #dc3545;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 2rem 1.5rem;
+  }
+  .setup {
+    background: var(--card); border-radius: 20px; padding: 2rem;
+    max-width: 420px; width: 100%;
+    box-shadow: 0 4px 24px rgba(0,0,0,.08);
+  }
+  .logo { font-size: 3rem; text-align: center; margin-bottom: 1rem; }
+  h1 { font-size: 1.5rem; font-weight: 700; text-align: center; margin-bottom: .4rem; }
+  p { color: var(--sub); font-size: .9rem; text-align: center; margin-bottom: 1.8rem; line-height: 1.5; }
+  label { font-size: .85rem; font-weight: 600; display: block; margin-bottom: .4rem; }
+  input {
+    width: 100%; padding: .75rem 1rem; border: 1.5px solid var(--border);
+    border-radius: 10px; font-size: 1rem; background: var(--bg);
+    color: var(--text); outline: none;
+    transition: border-color .2s;
+  }
+  input:focus { border-color: var(--accent); }
+  .hint { font-size: .78rem; color: var(--sub); margin-top: .4rem; }
+  .btn {
+    display: block; width: 100%; margin-top: 1.4rem;
+    padding: .85rem; background: var(--accent); color: #fff;
+    border: none; border-radius: 12px; font-size: 1.05rem;
+    font-weight: 700; cursor: pointer; transition: background .15s;
+  }
+  .btn:hover { background: #0062c4; }
+  .err { color: var(--red); font-size: .85rem; margin-top: .6rem; display: none; }
+  .spinner {
+    display: none; text-align: center; margin-top: 1rem;
+    color: var(--sub); font-size: .9rem;
+  }
+</style>
+</head>
+<body>
+<div class="setup" id="setup">
+  <div class="logo">📅</div>
+  <h1>Rooster ICS</h1>
+  <p>Voer het adres in van je Rooster ICS server.<br>Dit sla je eenmalig op.</p>
+
+  <label for="urlInput">Server-adres</label>
+  <input type="url" id="urlInput" placeholder="http://192.168.1.12:8765"
+         inputmode="url" autocorrect="off" autocapitalize="none" spellcheck="false">
+  <div class="hint">Voorbeeld: http://192.168.1.12:8765</div>
+  <div class="err" id="errMsg">Geen verbinding — controleer het adres en of de server draait.</div>
+
+  <button class="btn" onclick="connect()">Verbinden →</button>
+  <div class="spinner" id="spinner">⏳ Verbinding testen…</div>
+</div>
+
+<script>
+const KEY = 'rooster_server_url';
+
+// Bij opstart: als er al een URL is opgeslagen, direct verbinden
+(function() {
+  const saved = localStorage.getItem(KEY);
+  if (saved) navigateTo(saved);
+})();
+
+function connect() {
+  const raw = document.getElementById('urlInput').value.trim();
+  if (!raw) return;
+
+  // Voeg http:// toe als er geen protocol is
+  const url = raw.startsWith('http') ? raw : 'http://' + raw;
+  document.getElementById('urlInput').value = url;
+
+  document.getElementById('errMsg').style.display = 'none';
+  document.getElementById('spinner').style.display = 'block';
+
+  // Test de verbinding via /status endpoint
+  fetch(url + '/status', { signal: AbortSignal.timeout(5000) })
+    .then(r => {
+      if (!r.ok) throw new Error('status ' + r.status);
+      return r.json();
+    })
+    .then(() => {
+      localStorage.setItem(KEY, url);
+      navigateTo(url);
+    })
+    .catch(() => {
+      document.getElementById('spinner').style.display = 'none';
+      document.getElementById('errMsg').style.display = 'block';
+    });
+}
+
+function navigateTo(url) {
+  // Laad de server in dezelfde WebView
+  window.location.href = url;
+}
+
+// Enter-toets
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') connect();
+});
+</script>
+</body>
+</html>

@@ -34,7 +34,27 @@ class MainActivity : AppCompatActivity() {
             override fun shouldInterceptRequest(
                 view: WebView,
                 request: WebResourceRequest
-            ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+            ): WebResourceResponse? {
+                // Alleen assets-verzoeken onderscheppen; externe URLs (server) direct doorlaten
+                val host = request.url.host ?: ""
+                return if (host == "appassets.androidplatform.net") {
+                    assetLoader.shouldInterceptRequest(request.url)
+                } else {
+                    null  // externe URL → normaal netwerk
+                }
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: android.webkit.WebResourceRequest,
+                error: android.webkit.WebResourceError
+            ) {
+                // Bij fout op de server-URL: terug naar instelscherm
+                val host = request.url.host ?: ""
+                if (host != "appassets.androidplatform.net" && request.isForMainFrame) {
+                    view.loadUrl("https://appassets.androidplatform.net/index.html")
+                }
+            }
         }
 
         webView.settings.apply {
