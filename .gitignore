@@ -4,3 +4,4 @@ _upload_tmp.pdf
 __pycache__/
 *.pyc
 .env
+roosterics.p12
