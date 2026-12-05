@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -46,14 +49,30 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew :app:assembleKanaalRelease --no-daemon
 
-      - name: Upload Play Store AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: rooster-ics-winkel-release.aab
-          path: android/app/build/outputs/bundle/winkelRelease/app-winkel-release.aab
+      - name: Get version name
+        id: version
+        run: |
+          VERSION=$(grep versionName android/app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/' | head -1)
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
 
-      - name: Upload sideload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: rooster-ics-kanaal-release.apk
-          path: android/app/build/outputs/apk/kanaal/release/app-kanaal-release.apk
+      - name: Verwijder bestaande release (indien aanwezig)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --yes --repo ${{ github.repository }} 2>/dev/null || true
+          git push origin :refs/tags/latest 2>/dev/null || true
+
+      - name: Publiceer release met AAB en APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create latest \
+            --repo ${{ github.repository }} \
+            --title "Rooster ICS v${{ steps.version.outputs.version }}" \
+            --notes "Automatische build van de laatste versie op main.
+
+          **Play Store upload:** \`app-winkel-release.aab\`
+          **Sideload installatie:** \`app-kanaal-release.apk\`" \
+            --latest \
+            android/app/build/outputs/bundle/winkelRelease/app-winkel-release.aab \
+            android/app/build/outputs/apk/kanaal/release/app-kanaal-release.apk
