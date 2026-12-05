@@ -1,0 +1,32 @@
+#!/bin/sh
+#
+# Gradle wrapper script – gegenereerd voor Rooster ICS
+#
+
+# Bepaal de locatie van het script
+PRG="$0"
+while [ -h "$PRG" ]; do
+  ls=$(ls -ld "$PRG")
+  link=$(expr "$ls" : '.*-> \(.*\)$')
+  if expr "$link" : '/.*' > /dev/null; then
+    PRG="$link"
+  else
+    PRG=$(dirname "$PRG")"/$link"
+  fi
+done
+PRGDIR=$(dirname "$PRG")
+APP_HOME=$(cd "$PRGDIR" && pwd)
+
+# Stel klassepad in
+CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
+
+# Bepaal JVM
+if [ -n "$JAVA_HOME" ]; then
+  JAVACMD="$JAVA_HOME/bin/java"
+else
+  JAVACMD="java"
+fi
+
+exec "$JAVACMD" \
+  -classpath "$CLASSPATH" \
+  org.gradle.wrapper.GradleWrapperMain "$@"
