@@ -5,114 +5,260 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Rooster ICS</title>
 <style>
-  :root {
-    --accent: #0071e3;
-    --bg: #f5f5f7;
-    --card: #fff;
-    --text: #1d1d1f;
-    --sub: #6e6e73;
-    --border: #d2d2d7;
-    --red: #dc3545;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: var(--bg); color: var(--text);
-    min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    padding: 2rem 1.5rem;
-  }
-  .setup {
-    background: var(--card); border-radius: 20px; padding: 2rem;
-    max-width: 420px; width: 100%;
-    box-shadow: 0 4px 24px rgba(0,0,0,.08);
-  }
-  .logo { font-size: 3rem; text-align: center; margin-bottom: 1rem; }
-  h1 { font-size: 1.5rem; font-weight: 700; text-align: center; margin-bottom: .4rem; }
-  p { color: var(--sub); font-size: .9rem; text-align: center; margin-bottom: 1.8rem; line-height: 1.5; }
-  label { font-size: .85rem; font-weight: 600; display: block; margin-bottom: .4rem; }
-  input {
-    width: 100%; padding: .75rem 1rem; border: 1.5px solid var(--border);
-    border-radius: 10px; font-size: 1rem; background: var(--bg);
-    color: var(--text); outline: none;
-    transition: border-color .2s;
-  }
-  input:focus { border-color: var(--accent); }
-  .hint { font-size: .78rem; color: var(--sub); margin-top: .4rem; }
-  .btn {
-    display: block; width: 100%; margin-top: 1.4rem;
-    padding: .85rem; background: var(--accent); color: #fff;
-    border: none; border-radius: 12px; font-size: 1.05rem;
-    font-weight: 700; cursor: pointer; transition: background .15s;
-  }
-  .btn:hover { background: #0062c4; }
-  .err { color: var(--red); font-size: .85rem; margin-top: .6rem; display: none; }
-  .spinner {
-    display: none; text-align: center; margin-top: 1rem;
-    color: var(--sub); font-size: .9rem;
-  }
+:root{--bg:#f5f5f7;--card:#fff;--accent:#0071e3;--text:#1d1d1f;--sub:#6e6e73;--border:#d2d2d7;--night:#5856d6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.wrap{max-width:680px;margin:0 auto;padding:1.5rem 1rem}
+h1{font-size:1.8rem;font-weight:700;margin-bottom:.2rem}
+.sub{color:var(--sub);font-size:.9rem;margin-bottom:1.5rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.25rem;margin-bottom:1.2rem}
+.card h2{font-size:1rem;font-weight:600;margin-bottom:.9rem}
+.drop{border:2px dashed var(--border);border-radius:12px;padding:2rem;text-align:center;cursor:pointer;transition:.2s}
+.drop.over,.drop:hover{border-color:var(--accent);background:#e8f0fe}
+.drop input{display:none}
+.drop-icon{font-size:2.5rem;margin-bottom:.5rem}
+.drop-hint{color:var(--sub);font-size:.88rem;margin-top:.4rem}
+.pill{display:inline-block;padding:.15rem .6rem;border-radius:20px;font-size:.78rem;font-weight:600;margin-left:.4rem}
+.pill-ok{background:#d4edda;color:#155724}
+.meta{color:var(--sub);font-size:.88rem;margin-top:.4rem}
+.progress{display:none;margin-top:.8rem}
+.pb{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.pf{height:100%;background:var(--accent);width:0%;transition:width .3s}
+.pt{font-size:.8rem;color:var(--sub);margin-top:.4rem}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+.cal-nav button{background:none;border:1px solid var(--border);border-radius:8px;padding:.25rem .7rem;cursor:pointer;font-size:1rem}
+.cal-nav span{font-weight:700}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:2px}
+.cdn{text-align:center;font-size:.72rem;font-weight:600;color:var(--sub);padding:.15rem 0}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cell{min-height:58px;border-radius:8px;padding:.3rem;background:var(--bg)}
+.cell.other{opacity:.35}.cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.day{background:#dbeafe;cursor:pointer}.cell.night{background:#ede9fe;cursor:pointer}
+.cell:hover.day,.cell:hover.night{box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.cn{font-size:.78rem;font-weight:600;color:var(--sub)}
+.cell.day .cn,.cell.night .cn{color:var(--text)}.cell.today .cn{color:var(--accent)}
+.sp{display:block;font-size:.65rem;font-weight:700;margin-top:.2rem;padding:.1rem .3rem;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-d{background:var(--accent);color:#fff}.sp-n{background:var(--night);color:#fff}
+.cal-legend{font-size:.78rem;color:var(--sub);margin-top:.5rem}
+.ag-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+@media(max-width:400px){.ag-grid{grid-template-columns:1fr}}
+.ag-btn{display:flex;align-items:center;gap:.6rem;padding:.7rem .9rem;border-radius:12px;border:1px solid var(--border);text-decoration:none;color:var(--text);background:var(--card);font-weight:600;font-size:.9rem;cursor:pointer;transition:box-shadow .2s;width:100%}
+.ag-btn:hover{box-shadow:0 3px 10px rgba(0,0,0,.1)}.ag-icon{font-size:1.4rem}
+.overlay{display:none;position:fixed;inset:0;z-index:99;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+.overlay.open{display:flex}
+.popup{background:var(--card);border-radius:16px;padding:1.4rem;max-width:320px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.popup h3{font-size:1rem;margin-bottom:.7rem}
+.pr{font-size:.88rem;margin-bottom:.35rem;color:var(--sub)}.pr strong{color:var(--text)}
+.pc{margin-top:1rem;width:100%;padding:.5rem;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:.95rem;cursor:pointer;font-weight:600}
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:.6rem 1.2rem;border-radius:20px;font-size:.88rem;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
 </style>
 </head>
 <body>
-<div class="setup" id="setup">
-  <div class="logo">📅</div>
-  <h1>Rooster ICS</h1>
-  <p>Voer het adres in van je Rooster ICS server.<br>Dit sla je eenmalig op.</p>
+<div class="wrap">
+  <h1>📅 Rooster ICS</h1>
+  <p class="sub">Upload je rooster-PDF en zet het direct in je agenda.</p>
 
-  <label for="urlInput">Server-adres</label>
-  <input type="url" id="urlInput" placeholder="http://192.168.1.12:8765"
-         inputmode="url" autocorrect="off" autocapitalize="none" spellcheck="false">
-  <div class="hint">Voorbeeld: http://192.168.1.12:8765</div>
-  <div class="err" id="errMsg">Geen verbinding — controleer het adres en of de server draait.</div>
+  <div class="card">
+    <h2>1. Upload je rooster-PDF</h2>
+    <div class="drop" id="drop" onclick="document.getElementById('fi').click()">
+      <input type="file" id="fi" accept=".pdf">
+      <div class="drop-icon">📄</div>
+      <div>Sleep je PDF hier naartoe</div>
+      <div class="drop-hint" id="hint">of tik om een bestand te kiezen</div>
+    </div>
+    <div class="progress" id="prog">
+      <div class="pb"><div class="pf" id="pf"></div></div>
+      <div class="pt" id="pt">Bezig…</div>
+    </div>
+  </div>
 
-  <button class="btn" onclick="connect()">Verbinden →</button>
-  <div class="spinner" id="spinner">⏳ Verbinding testen…</div>
+  <div class="card" id="scCard" style="display:none">
+    <h2>Status <span class="pill pill-ok">Gereed</span></h2>
+    <div class="meta" id="scMeta"></div>
+  </div>
+
+  <div class="card" id="calCard" style="display:none">
+    <h2>2. Kalender</h2>
+    <div class="cal-nav">
+      <button onclick="navM(-1)">&#8249;</button>
+      <span id="calTitle"></span>
+      <button onclick="navM(1)">&#8250;</button>
+    </div>
+    <div class="cal-week" id="cw"></div>
+    <div class="cal-days" id="cd"></div>
+    <p class="cal-legend">🔵 Dagdienst &nbsp; 🟣 Nachtdienst &nbsp; Tik voor details</p>
+  </div>
+
+  <div class="card" id="agCard" style="display:none">
+    <h2>3. Toevoegen aan agenda</h2>
+    <div class="ag-grid">
+      <button class="ag-btn" id="btnA" onclick="openAndroidCal()" style="display:none">
+        <span class="ag-icon">📱</span> Klender / agenda-app
+      </button>
+      <a class="ag-btn" id="btnD" href="#" download="rooster.ics">
+        <span class="ag-icon">⬇️</span> Download .ics
+      </a>
+    </div>
+    <p class="meta" style="margin-top:.5rem">Tik op de knop om het rooster in je agenda-app te importeren.</p>
+  </div>
 </div>
 
-<script>
-const KEY = 'rooster_server_url';
+<div class="overlay" id="ov" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="popup">
+    <h3 id="pDay"></h3>
+    <div class="pr">🕐 Tijd: <strong id="pTime"></strong></div>
+    <div class="pr">📋 Dienst: <strong id="pJob"></strong></div>
+    <div class="pr">🏢 Locatie: <strong id="pSvc"></strong></div>
+    <button class="pc" onclick="document.getElementById('ov').classList.remove('open')">Sluiten</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 
-// Bij opstart: als er al een URL is opgeslagen, direct verbinden
-(function() {
-  const saved = localStorage.getItem(KEY);
-  if (saved) navigateTo(saved);
-})();
+<script type="module">
+import * as pdfjs from './pdfjs/pdf.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc = './pdfjs/pdf.worker.mjs';
 
-function connect() {
-  const raw = document.getElementById('urlInput').value.trim();
-  if (!raw) return;
+const isAndroid = !!(window.Android && window.Android.isAndroidApp && window.Android.isAndroidApp());
+if (isAndroid) document.getElementById('btnA').style.display = 'flex';
 
-  // Voeg http:// toe als er geen protocol is
-  const url = raw.startsWith('http') ? raw : 'http://' + raw;
-  document.getElementById('urlInput').value = url;
+let SHIFTS=[], ICS='', VY, VM;
 
-  document.getElementById('errMsg').style.display = 'none';
-  document.getElementById('spinner').style.display = 'block';
+const drop=document.getElementById('drop'), fi=document.getElementById('fi');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');go(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>go(fi.files[0]));
 
-  // Test de verbinding via /status endpoint
-  fetch(url + '/status', { signal: AbortSignal.timeout(5000) })
-    .then(r => {
-      if (!r.ok) throw new Error('status ' + r.status);
-      return r.json();
-    })
-    .then(() => {
-      localStorage.setItem(KEY, url);
-      navigateTo(url);
-    })
-    .catch(() => {
-      document.getElementById('spinner').style.display = 'none';
-      document.getElementById('errMsg').style.display = 'block';
-    });
+function prog(p,t){const el=document.getElementById('prog');el.style.display='block';document.getElementById('pf').style.width=p+'%';document.getElementById('pt').textContent=t;}
+
+async function go(file){
+  if(!file||!file.name.endsWith('.pdf'))return;
+  document.getElementById('hint').textContent=file.name;
+  prog(10,'PDF inlezen…');
+  try{
+    const buf=await file.arrayBuffer();
+    prog(30,'Paginas verwerken…');
+    const pdf=await pdfjs.getDocument({data:buf}).promise;
+    let txt='';
+    for(let i=1;i<=pdf.numPages;i++){
+      const pg=await pdf.getPage(i);
+      const ct=await pg.getTextContent();
+      let ly=null;
+      for(const it of ct.items){
+        if(ly!==null&&Math.abs(it.transform[5]-ly)>3)txt+='\n';
+        txt+=it.str; ly=it.transform[5];
+      }
+      txt+='\n';
+      prog(30+i/pdf.numPages*45,'Pagina '+i+'/'+pdf.numPages+'…');
+    }
+    prog(80,'Diensten herkennen…');
+    const data=parse(txt);
+    prog(95,'Agenda aanmaken…');
+    ICS=buildIcs(data); SHIFTS=data.shifts;
+    prog(100,'Klaar!');
+    setTimeout(()=>document.getElementById('prog').style.display='none',600);
+    showStatus(data); renderCal(); renderAg();
+  }catch(e){prog(100,'❌ '+e.message);console.error(e);}
 }
 
-function navigateTo(url) {
-  // Laad de server in dezelfde WebView
-  window.location.href = url;
+const DNL={monday:'Maandag',tuesday:'Dinsdag',wednesday:'Woensdag',thursday:'Donderdag',friday:'Vrijdag',saturday:'Zaterdag',sunday:'Zondag'};
+const SKIP=new Set(['day','date','start','end','service','room','projectname','jobname','brk','hrs','week']);
+
+function parse(txt){
+  const r={week:null,name:'',ch:0,ph:0,shifts:[]};
+  const wm=txt.match(/Week[:\s]+(\d+)/i); if(wm)r.week=parseInt(wm[1]);
+  const nm=txt.match(/Schedule\s+(.+)/i); if(nm)r.name=nm[1].trim();
+  const fl=[...txt.matchAll(/\b(\d+[,\.]\d+)\b/g)].map(m=>parseFloat(m[1].replace(',','.')));
+  if(fl.length>=2){r.ch=fl[0];r.ph=fl[1];}
+  const RE=/(\d{2}:\d{2})\n(\d{2}:\d{2})\n(\d{2}-\d{2}-\d{4})\n(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\n(.*?)(?=\d{2}:\d{2}\n\d{2}:\d{2}\n|\d{2}-\d{2}-\d{4}\n|\s*$)/gis;
+  for(const m of txt.matchAll(RE)){
+    const[,sT,eT,ds,dy,meta]=m;
+    const[dd,mm,yy]=ds.split('-');
+    const iso=`${yy}-${mm}-${dd}`;
+    const sh=parseInt(sT),sm2=parseInt(sT.split(':')[1]);
+    const eh=parseInt(eT),em2=parseInt(eT.split(':')[1]);
+    const on=(eh*60+em2)<=(sh*60+sm2);
+    const sDt=new Date(`${iso}T${sT}:00`);
+    const ed=new Date(sDt); if(on)ed.setDate(ed.getDate()+1);
+    const edS=`${ed.getFullYear()}-${String(ed.getMonth()+1).padStart(2,'0')}-${String(ed.getDate()).padStart(2,'0')}`;
+    const eDt=new Date(`${edS}T${eT}:00`);
+    const toks=meta.split('\n').map(s=>s.trim()).filter(Boolean);
+    const tp=[],nums=[];
+    for(const t of toks){if(SKIP.has(t.toLowerCase()))continue;if(/^\d+([,\.]\d+)?$/.test(t))nums.push(parseFloat(t.replace(',','.')));else tp.push(t);}
+    r.shifts.push({iso,date:`${dd}-${mm}-${yy}`,day:DNL[dy.toLowerCase()]||dy,sT,eT,sMs:sDt.getTime(),eMs:eDt.getTime(),on,svc:tp.at(-1)||'',proj:tp.length>1?tp[0]:'',job:tp.length>2?tp.slice(1,-1).join(' '):(tp[0]||''),brk:nums.at(-2)||0,hrs:nums.at(-1)||0});
+  }
+  return r;
 }
 
-// Enter-toets
-document.getElementById('urlInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter') connect();
-});
+function dtF(ms){const d=new Date(ms);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'00';}
+function esc(s){return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');}
+function fold(l){if(l.length<=75)return l;let o='',i=0;while(i<l.length){o+=(i?'\r\n ':'')+l.slice(i,i+75);i+=75;}return o;}
+
+function buildIcs(d){
+  const now=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rooster ICS//NL',`X-WR-CALNAME:Rooster ${esc(d.name)}`,`X-WR-CALDESC:Week ${d.week}`,'X-WR-TIMEZONE:Europe/Amsterdam','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VTIMEZONE','TZID:Europe/Amsterdam','BEGIN:STANDARD','DTSTART:19701025T030000','RRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=10','TZOFFSETFROM:+0200','TZOFFSETTO:+0100','TZNAME:CET','END:STANDARD','BEGIN:DAYLIGHT','DTSTART:19700329T020000','RRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3','TZOFFSETFROM:+0100','TZOFFSETTO:+0200','TZNAME:CEST','END:DAYLIGHT','END:VTIMEZONE'];
+  for(const s of d.shifts){
+    const sum=s.job||s.proj||s.svc||'Dienst';
+    L.push('BEGIN:VEVENT',`UID:${s.sMs}@rooster-ics`,`DTSTAMP:${now}`,`DTSTART;TZID=Europe/Amsterdam:${dtF(s.sMs)}`,`DTEND;TZID=Europe/Amsterdam:${dtF(s.eMs)}`,`SUMMARY:${esc(sum)}`,`DESCRIPTION:${esc('Project: '+s.proj+'\\nService: '+s.svc+(s.on?'\\n⚠ Nachtdienst':''))}`,`LOCATION:${esc(s.svc)}`,'END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n')+'\r\n';
+}
+
+function showStatus(d){
+  document.getElementById('scCard').style.display='block';
+  document.getElementById('scMeta').innerHTML=`Naam: <strong>${d.name||'–'}</strong> &nbsp;·&nbsp; Week <strong>${d.week||'–'}</strong> &nbsp;·&nbsp; ${d.shifts.length} dienst(en) &nbsp;·&nbsp; ${d.ph.toFixed(1)} / ${d.ch.toFixed(1)} uur`;
+}
+
+const NLM=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const NLD=['Ma','Di','Wo','Do','Vr','Za','Zo'];
+
+function renderCal(){
+  document.getElementById('calCard').style.display='block';
+  document.getElementById('cw').innerHTML=NLD.map(d=>`<div class="cdn">${d}</div>`).join('');
+  const f=new Date(SHIFTS[0].iso+'T12:00:00'); VY=f.getFullYear(); VM=f.getMonth();
+  draw();
+}
+window.navM=dir=>{VM+=dir;if(VM<0){VM=11;VY--;}if(VM>11){VM=0;VY++;}draw();};
+
+function draw(){
+  document.getElementById('calTitle').textContent=NLM[VM]+' '+VY;
+  const sm={};for(const s of SHIFTS)sm[s.iso]=s;
+  const td=new Date(),tk=`${td.getFullYear()}-${String(td.getMonth()+1).padStart(2,'0')}-${String(td.getDate()).padStart(2,'0')}`;
+  const f=new Date(VY,VM,1);let dow=f.getDay();dow=dow===0?6:dow-1;
+  const dim=new Date(VY,VM+1,0).getDate(),dp=new Date(VY,VM,0).getDate();
+  const g=document.getElementById('cd');g.innerHTML='';
+  function k(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+  function mc(y,m,d,o){
+    const ky=k(y,m,d),s=sm[ky],el=document.createElement('div');
+    el.className='cell'+(o?' other':'')+(ky===tk?' today':'');
+    if(s){el.classList.add(s.on?'night':'day');el.innerHTML=`<span class="cn">${d}</span><span class="sp ${s.on?'sp-n':'sp-d'}">${s.sT}–${s.eT}</span>`;el.addEventListener('click',()=>pop(s));}
+    else el.innerHTML=`<span class="cn">${d}</span>`;
+    return el;
+  }
+  const pM=VM-1<0?11:VM-1,pY=VM-1<0?VY-1:VY;
+  for(let i=0;i<dow;i++)g.appendChild(mc(pY,pM,dp-dow+1+i,true));
+  for(let d=1;d<=dim;d++)g.appendChild(mc(VY,VM,d,false));
+  const nM=VM+1>11?0:VM+1,nY=VM+1>11?VY+1:VY,rem=(dow+dim)%7===0?0:7-(dow+dim)%7;
+  for(let d=1;d<=rem;d++)g.appendChild(mc(nY,nM,d,true));
+}
+
+function pop(s){
+  document.getElementById('pDay').textContent=s.day+' '+s.date;
+  document.getElementById('pTime').textContent=s.sT+' – '+s.eT+(s.on?' (nacht)':'');
+  document.getElementById('pJob').textContent=s.job||s.proj||'–';
+  document.getElementById('pSvc').textContent=s.svc||'–';
+  document.getElementById('ov').classList.add('open');
+}
+
+function renderAg(){
+  document.getElementById('agCard').style.display='block';
+  const blob=new Blob([ICS],{type:'text/calendar'});
+  document.getElementById('btnD').href=URL.createObjectURL(blob);
+}
+
+window.openAndroidCal=()=>{if(window.Android&&window.Android.openIcsFile)window.Android.openIcsFile(ICS);};
 </script>
 </body>
 </html>
