@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Tijdelijke .ics bestanden voor agenda-apps -->
+    <cache-path name="ics" path="ics/" />
+</paths>

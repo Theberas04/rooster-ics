@@ -265,6 +265,12 @@ HTML_TEMPLATE = """\
       <a href="/rooster.ics" download class="cal-btn {btn_disabled}">
         <span class="icon">⬇️</span>Download .ics
       </a>
+      <!-- Alleen zichtbaar in de Android-app -->
+      <button id="btn-android-cal" onclick="openInAndroidCalendar()"
+              class="cal-btn {btn_disabled}"
+              style="display:none;border:none;cursor:pointer;width:100%;text-align:left">
+        <span class="icon">📱</span>Openen in Klender / agenda
+      </button>
     </div>
     <div class="notice">
       Gebruik de knop voor jouw agenda-app. Apple Calendar / Google / Outlook abonneren zich op de URL —
@@ -318,6 +324,27 @@ drop.addEventListener('click', e => {{ if (e.target === drop) input.click(); }})
 function copyUrl() {{
   const u = document.getElementById('webcalUrl').value;
   navigator.clipboard.writeText(u).then(() => alert('URL gekopieerd!'));
+}}
+
+// ── Android-bridge detectie ───────────────────────────────────────────────
+(function() {{
+  if (window.Android && window.Android.isAndroidApp && window.Android.isAndroidApp()) {{
+    // Toon de Klender/agenda-knop; verberg de webcal/google knoppen (minder relevant op Android)
+    const btn = document.getElementById('btn-android-cal');
+    if (btn) btn.style.display = 'flex';
+  }}
+}})();
+
+function openInAndroidCalendar() {{
+  if (!window.Android || !window.Android.openIcsFile) {{
+    alert('Niet beschikbaar buiten de app.');
+    return;
+  }}
+  // Haal het .ics-bestand op en geef het door aan de Android-schil
+  fetch('/rooster.ics')
+    .then(r => r.text())
+    .then(ics => window.Android.openIcsFile(ics))
+    .catch(() => alert('Kon rooster.ics niet ophalen.'));
 }}
 
 // ── Kalender renderer ─────────────────────────────────────────────────────
