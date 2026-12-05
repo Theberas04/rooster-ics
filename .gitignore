@@ -1,0 +1,6 @@
+rooster.ics
+status.json
+_upload_tmp.pdf
+__pycache__/
+*.pyc
+.env
