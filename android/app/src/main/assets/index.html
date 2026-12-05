@@ -144,12 +144,10 @@ async function go(file){
     for(let i=1;i<=pdf.numPages;i++){
       const pg=await pdf.getPage(i);
       const ct=await pg.getTextContent();
-      let ly=null;
+      // Elk item op eigen regel → zelfde structuur als pymupdf
       for(const it of ct.items){
-        if(ly!==null&&Math.abs(it.transform[5]-ly)>3)txt+='\n';
-        txt+=it.str; ly=it.transform[5];
+        if(it.str.trim()) txt+=it.str.trim()+'\n';
       }
-      txt+='\n';
       prog(30+i/pdf.numPages*45,'Pagina '+i+'/'+pdf.numPages+'…');
     }
     prog(80,'Diensten herkennen…');
@@ -221,6 +219,10 @@ function renderCal(){
   draw();
 }
 window.navM=dir=>{VM+=dir;if(VM<0){VM=11;VY--;}if(VM>11){VM=0;VY++;}draw();};
+window.openAndroidCal=()=>{if(window.Android&&window.Android.openIcsFile)window.Android.openIcsFile(ICS);};
+window.go=go;
+window.getSHIFTS=()=>SHIFTS;
+window.getICS=()=>ICS;
 
 function draw(){
   document.getElementById('calTitle').textContent=NLM[VM]+' '+VY;
@@ -258,7 +260,6 @@ function renderAg(){
   document.getElementById('btnD').href=URL.createObjectURL(blob);
 }
 
-window.openAndroidCal=()=>{if(window.Android&&window.Android.openIcsFile)window.Android.openIcsFile(ICS);};
 </script>
 </body>
 </html>
