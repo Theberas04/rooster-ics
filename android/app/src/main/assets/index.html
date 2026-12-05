@@ -206,7 +206,7 @@ function buildIcs(d){
 
 function showStatus(d){
   document.getElementById('scCard').style.display='block';
-  document.getElementById('scMeta').innerHTML=`Naam: <strong>${d.name||'–'}</strong> &nbsp;·&nbsp; Week <strong>${d.week||'–'}</strong> &nbsp;·&nbsp; ${d.shifts.length} dienst(en) &nbsp;·&nbsp; ${d.ph.toFixed(1)} / ${d.ch.toFixed(1)} uur`;
+  document.getElementById('scMeta').innerHTML=`Week <strong>${d.week||'–'}</strong> &nbsp;·&nbsp; ${d.shifts.length} dienst(en) &nbsp;·&nbsp; ${d.ph.toFixed(1)} / ${d.ch.toFixed(1)} uur`;
 }
 
 const NLM=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];

@@ -493,7 +493,7 @@ def _build_html(host: str, port: int) -> str:
         ts = datetime.fromisoformat(st["last_upload"]).strftime("%d-%m-%Y %H:%M")
         status_html = (
             f'<p class="meta">Laatste upload: <strong>{ts}</strong></p>'
-            f'<p class="meta">Naam: {st["name"] or "–"} &nbsp;·&nbsp; '
+            f'<p class="meta">'
             f'Week {st["week"] or "–"} &nbsp;·&nbsp; '
             f'{st["shifts"]} shift(s) &nbsp;·&nbsp; '
             f'{st["planned_hours"]:.1f} / {st["contract_hours"]:.1f} uur gepland</p>'
