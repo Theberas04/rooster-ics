@@ -10,12 +10,12 @@ val appVersionCode = 1
 
 android {
     namespace = "nl.werdens.roosterics"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "nl.werdens.roosterics"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
     }
