@@ -5,16 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// versionCode afgeleid van versionName: 1.0.0 → 10000
-fun versionNameToCode(name: String): Int {
-    val parts = name.split(".").map { it.toIntOrNull() ?: 0 }
-    return (parts.getOrElse(0) { 0 } * 10000) +
-           (parts.getOrElse(1) { 0 } * 100) +
-            parts.getOrElse(2) { 0 }
-}
-
 val appVersionName = "1.0.0"
-val appVersionCode = versionNameToCode(appVersionName)
+val appVersionCode = 1
 
 android {
     namespace = "nl.werdens.roosterics"
